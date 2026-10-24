@@ -1,10 +1,10 @@
-import importlib.util,json,pathlib,subprocess,tempfile,unittest
+import importlib.util,json,pathlib,subprocess,tempfile,unittest,sys
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('generator',ROOT/'capabilities/tools/generate.py');generator=importlib.util.module_from_spec(spec);spec.loader.exec_module(generator)
 class Contracts(unittest.TestCase):
  def test_reproducible(self):
   with tempfile.TemporaryDirectory() as tmp:
-   subprocess.run(['python3',str(ROOT/'capabilities/tools/generate.py'),'--out',tmp],check=True)
+   subprocess.run([sys.executable,str(ROOT/'capabilities/tools/generate.py'),'--out',tmp],check=True)
    for f in (ROOT/'capabilities/generated').rglob('*'):
     if f.is_file() and '__pycache__' not in str(f):self.assertEqual(f.read_bytes(),(pathlib.Path(tmp)/f.relative_to(ROOT/'capabilities/generated')).read_bytes(),str(f))
  def test_missing_permissions_and_refs(self):
