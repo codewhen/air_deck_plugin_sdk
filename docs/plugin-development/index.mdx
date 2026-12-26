@@ -1,34 +1,26 @@
 ---
-title: "AirDeck plugin developer guide"
-description: "Build your first plugin, then explore the complete developer reference."
+title: "Build an AirDeck plugin"
+description: "Create a C++17 plugin for AirDeck Helper, give it a button on Android, and keep that button in sync with a desktop app."
 ---
 
-A plugin gives AirDeck a new desktop action that a person can put on their phone's deck. Your code runs on AirDeck Helper, on the computer. The public SDK connects that code to the helper and handles communication for you.
+A recording button needs two pieces of information. When someone taps it, the plugin tells OBS to start or stop. When someone starts recording from OBS itself, a listener tells the phone which icon to show.
 
-Choose the section that matches what you need now.
+AirDeck supports **C++17** for plugin development. Your executable runs on the computer alongside AirDeck Helper. Android draws the controls and sends taps to the Helper.
 
-## Get started: build something that works
+## Choose a starting point
 
-[Start the guided tutorial](./get-started/index) if you are creating your first plugin. You will make a new project, understand its files, build a package, test it without the app, and install it on the helper. Choose Go, Python, Java or C++.
+| What you want to do | Where to start | What you can verify |
+| --- | --- | --- |
+| Build your first button | [Create a C++ plugin](./get-started/index) | An isolated package answers a tap. |
+| Read playback from the computer | [Import a built-in capability](./guides/playback) | A typed callback receives play and pause updates. |
+| Use OBS in your own plugin | [Subscribe to OBS](./guides/obs) | Your plugin can read recording state without controlling OBS. |
+| Let another plugin read your state | [Export a listener](./guides/export) | The generated contract contains only the fields you selected. |
+| Change an existing plugin | [Migrate to C++](./guides/migration) | Existing decks keep their saved actions. |
 
-The starter has one **Say hello** button. When the button runs, it writes `Hello from AirDeck!` to the plugin's diagnostic output. This gives you a small, predictable project to extend.
+## How the pieces connect
 
-Follow the steps in order. Each page explains what a command does and what success looks like. You do not need to understand the full message protocol before starting.
+A **plugin** supplies buttons, actions, and state. A **capability** describes a service the Helper or another plugin offers. A **method** performs one operation. A **topic** delivers state updates to a listener.
 
-## Documentation: look up how things work
+For example, a media plugin can call a playback method once to draw its initial status. It can then listen for updates while the user controls playback from another app. Read access and playback control have separate permissions.
 
-[Open the developer reference](./reference/index) when you need exact information about manifests, button catalogs, SDK methods, permission-controlled capabilities, schemas, updates or distribution.
-
-The reference is organized by topic. It includes complete method/type tables for the shipped core capabilities and explains the difference between an SDK, a plugin and a packaged release.
-
-## Source, price and ownership
-
-The SDK and this documentation are public in [codewhen/air_deck_plugin_sdk](https://github.com/codewhen/air_deck_plugin_sdk). Community members can contribute there. The SDK uses Apache-2.0; third-party files retain their own licenses.
-
-Your plugin implementation can be open source or closed source, and its binary can be free or paid. Preserve the notices for dependencies you include. AirDeck-owned private plugins such as OBS are maintained separately from the public SDK.
-
-## What this guide covers
-
-This guide covers executable plugin **API v2** for AirDeck Helper on macOS and Windows. It explains deck actions and host capabilities. Dedicated custom mobile plugin screens are not part of the current public SDK.
-
-The examples and starter packaging checks have been executed on macOS. Windows-specific instructions and launchers are included, but an actual Windows helper run is required before advertising Windows support.
+Use the [API reference](./reference/index) for manifest fields, button definitions, methods, permissions, and release checks.

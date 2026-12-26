@@ -1,0 +1,72 @@
+---
+title: "Export a listener from C++"
+description: "Choose which fields leave a provider and verify that a second project can import them."
+---
+
+A recording plugin needs to share two flags with other plugins. Its last internal error stays private. The SDK uses the same field list for the descriptor and JSON serialization.
+
+## Declare the public fields
+
+```cpp
+#include <export.hpp>
+#include <iostream>
+
+struct Recording {
+    bool active{};
+    bool paused{};
+    std::string lastError;
+};
+AIRDECK_EXPORT(Recording, active, paused)
+
+int main() {
+    std::cout << airdeck_listener("com.example.recorder.state", "1.0.0",
+        "recording", "Recording", "Read recording status", Recording{}).dump(2);
+}
+```
+
+The sample value tells the descriptor which scalar types to use. A misspelled member fails to compile. Share the struct and export declaration between your descriptor and the provider executable.
+
+## Generate the schema locally
+
+Run this in the SDK checkout. It builds a small descriptor executable on your development machine.
+
+```sh
+cpp=deck-plugins/sdk/cpp
+c++ -std=c++17 -I"$cpp" -I"$cpp/vendor" deck-plugins/plugins/examples/recording/descriptor.cpp -o descriptor
+./descriptor > state.json
+```
+
+Inspect `state.json`. The recording topic should expose two booleans. The internal error field should be absent.
+
+The descriptor writes `state.json` in the checkout root. For the remaining commands, put that file in `../recorder/state.json` with the provider manifest. A sibling project can then import it using the relative path below.
+
+Move `state.json` to the provider project. In this example the provider directory is `../recorder` relative to the consumer.
+
+## Publish observations
+
+Copy the schema to the provider project, set the plugin ID to `com.example.recorder`, and add `"capability_schemas": ["state.json"]` to its manifest. The packer validates and embeds the contract. In the running plugin, publish a value when the recording state changes.
+
+```cpp
+Recording current{true, false, ""};
+host.publish("com.example.recorder.state", "recording", current);
+```
+
+## Check the generated payload
+
+The consumer should receive exactly these values for the sample above.
+
+```json
+{"active": true, "paused": false}
+```
+
+Change the internal error string and serialize the same state again. The payload must stay identical. Exporting an additional field later expands what existing readers can see, so review the change alongside the contract version and permission description.
+
+## Verify from another project
+
+From the consumer’s directory, supply the path to the provider’s descriptor output.
+
+```sh
+airdeck add com.example.recorder.state --local ../recorder/state.json --optional --permission com.example.recorder.state.recording.read
+```
+
+The consumer receives a typed C++ client. To test the whole local import without publishing, run `bash tools/test_cpp_imports.sh` from the SDK root. To expose the listener to Android controls, add [deck metadata](../deck-listeners) to the contract.

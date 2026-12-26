@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# Unix launcher — manifest entrypoint for macOS/Linux.
-DIR="$(cd "$(dirname "$0")" && pwd)"
-exec java -cp "$DIR/echo-plugin.jar:$DIR/gson.jar" com.example.echo.EchoPlugin

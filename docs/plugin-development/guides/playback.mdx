@@ -1,0 +1,57 @@
+---
+title: "Read playback and listen for changes"
+description: "Build a standalone C++ listener that reads the current player state, receives an update, and cancels its subscription."
+---
+
+The SDK includes a complete consumer in `deck-plugins/plugins/examples/playback`. It has an empty catalog so you can test the listener without a phone or a button.
+
+## Build a standalone copy
+
+Start from the SDK root in a POSIX shell. Choose an unused directory for the copy.
+
+```sh
+export SDK_ROOT="$PWD"
+cp -R deck-plugins/plugins/examples/playback ../my-playback
+cd ../my-playback
+"$SDK_ROOT/airdeck" add core.media --permission core.media.playback.read --no-optional
+cmake -S . -B build
+cmake --build build
+python3 "$SDK_ROOT/tools/check_playback.py"
+```
+
+The test sends simulated Helper messages. A passing run confirms an initial read, a change from paused to playing, and cancellation. To check a real player, copy the listener into your button plugin, package the executable and install it in the Helper. Change playback on the computer and inspect the diagnostic stream.
+
+## Read once, then subscribe
+
+```cpp
+#include <airdeck/decksdk.hpp>
+#include <airdeck/media.hpp>
+
+class Player : public decksdk::DeckPlugin {
+    std::function<void()> cancel;
+    static void update(airdeck::media::Playback state) {
+        std::cerr << "Playback: " << airdeck::media::json(state.status) << std::endl;
+    }
+public:
+    void init(decksdk::Host& host) override {
+        airdeck::media::Client media{host};
+        update(media.getPlayback({}));
+        cancel = media.subscribePlayback(update);
+    }
+    std::vector<decksdk::Button> catalog() override { return {}; }
+    void invoke(const std::string&, const std::string& action,
+                const std::string&, const std::string&) override {
+        if (action == "stop" && cancel) cancel();
+    }
+};
+int main() {
+    Player player;
+    decksdk::run(player);
+}
+```
+
+The initial call fills the display before the next event. Keep the function returned by `subscribePlayback` so you can stop listening. A paused player and an unavailable media service have different meanings. Check the availability field before showing a status.
+
+## Pick the correct permission
+
+The example only reads playback. To add a button that pauses the player, choose playback control as well during setup. The [media contract](../reference/core-media) lists permissions by method. The [OBS example](./obs) uses the same workflow with an external provider.

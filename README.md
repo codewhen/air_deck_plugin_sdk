@@ -7,22 +7,35 @@ Open-source SDK, capability contracts and examples for community AirDeck plugins
 - [Capability architecture](docs/capability-architecture.md)
 - [Capability generator](capabilities/README.md)
 
-## Build and test
+## Start with one working button
 
-Install Go matching `deck-plugins/go.mod` and Python 3.11 or newer.
+AirDeck plugins use C++17 and run on the desktop Helper. Pair Android to add the button to a deck. The isolated test works before installation.
 
 ```sh
-cd deck-plugins
-go test ./...
-./scripts/build_all.sh
-cd ..
-python3 -m unittest discover -s deck-plugins/sdk/python/tests -v
-python3 -m unittest discover -s capabilities/tests -p test_contracts.py -v
+python3 tools/plugin.py create cpp my-first-plugin --id com.yourname.hello --name "Hello AirDeck"
+python3 tools/plugin.py build my-first-plugin
+python3 tools/plugin.py test my-first-plugin
+```
+
+- [Build and install the first button](docs/plugin-development/get-started/index.mdx)
+- [Read media playback and subscribe to changes](docs/plugin-development/guides/playback.mdx)
+- [Import recording status from OBS](docs/plugin-development/guides/obs.mdx)
+- [Publish a typed listener](docs/plugin-development/guides/export.mdx)
+- [Migrate an existing plugin](docs/plugin-development/guides/migration.mdx)
+- [Browse the API reference](docs/plugin-development/reference/index.mdx)
+
+## Build and test
+
+Use C++17, CMake, and Python 3.11+ for the authoring tools. Reproducing the Helper contracts also requires gofmt.
+
+```sh
+bash deck-plugins/scripts/build_all.sh
+bash tools/test_cpp_imports.sh
 ```
 
 Packages are written to `deck-plugins/dist/`. Install `.deckPlugin` packages using the released PC Helper's Plugins interface. The Android and PC Helper sources are not required to author plugins.
 
-Cross-language integration checks additionally require a C++17 compiler, a JDK and Gson; set `GSON_JAR` to your Gson jar, then run:
+Run the C++ IPC and contract generation checks with the following command.
 
 ```sh
 python3 -m unittest discover -s capabilities/tests -v
@@ -44,18 +57,12 @@ The website at https://www.codewhen.com/airdeck/docs renders the public guide in
 
 ```sh
 python3 tools/check_docs.py
-python3 tools/build_examples.py all --gson /path/to/gson.jar
+python3 tools/build_examples.py cpp
 python3 tools/test_packaged_examples.py deck-plugins/dist/examples/*/*.deckPlugin
 ```
 
-## Create a new plugin from scratch
+## Capability imports
 
-```sh
-python3 tools/plugin.py create go my-first-plugin --id com.yourname.hello --name "Hello AirDeck"
-python3 tools/plugin.py build my-first-plugin
-python3 tools/plugin.py test my-first-plugin
-```
+Use [typed imports](IMPORTS.md) to add a built-in or community capability to an existing manifest. The [migration checklist](docs/plugin-development/guides/migration.mdx) covers saved actions and listeners for authors moving to C++.
 
-Choose `go`, `python`, `java` or `cpp`. Java builds need `--gson /path/to/gson.jar`; Python/Java Windows builds also need Go to create a native launcher. The public guide has a sequential [Get started](docs/plugin-development/get-started/index.mdx) path and a detailed [Documentation](docs/plugin-development/reference/index.mdx) reference.
-
-Core reference tables are generated from schemas with `python3 tools/generate_reference_docs.py`. Validate all pages with `python3 tools/check_docs.py`. Run all four scaffold/build/package tests with `GSON_JAR=/path/to/gson.jar python3 tools/test_starters.py`.
+Core reference tables are generated from schemas with `python3 tools/generate_reference_docs.py`. Validate all pages with `python3 tools/check_docs.py`. Run the C++ scaffold/build/package tests with `python3 tools/test_starters.py`.

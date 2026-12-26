@@ -1,35 +1,27 @@
 ---
-title: "Get started"
-description: "Create, understand, build and install your first AirDeck plugin."
+title: "Your first AirDeck button"
+description: "Build a C++ starter, test the packaged executable, and add Say hello to your phone."
 ---
 
-## Your first result
+The starter has one button, **Say hello**. Tapping it writes `Hello from AirDeck!` to the plugin’s diagnostic stream. This gives you a way to check the full path from the phone to your C++ code before connecting a desktop app.
 
-You will create a plugin named **Hello AirDeck** with one button, **Say hello**. Its action prints `Hello from AirDeck!` to stderr, which is the diagnostic output stream. AirDeck's protocol stays on stdout.
+## Build the starter
 
-The starter needs no broker permissions. Once this works, you can replace the hello action with your own logic or add a [typed core capability call](../reference/capabilities).
+From the SDK checkout, run these commands in order. The project name is a folder name. The dotted ID identifies the plugin in saved decks.
 
-## The path through this section
+```sh
+python3 tools/plugin.py create cpp my-first-plugin --id com.yourname.hello --name "Hello AirDeck"
+python3 tools/plugin.py build my-first-plugin
+python3 tools/plugin.py test my-first-plugin
+```
 
-| Step | What you do | What you should have afterward |
-| --- | --- | --- |
-| [Set up](./setup) | Install a toolchain and clone the public SDK | A working terminal in the SDK folder |
-| [Create a starter](./create) | Generate a new project and inspect its files | Your own manifest and source code |
-| Choose [Go](./go), [Python](./python), [Java](./java) or [C++](./cpp) | Understand and run a complete implementation | A standalone `.deckPlugin` package |
-| [Build and install](./install) | Verify the package and add its button to a deck | A working action on the phone |
-| [Debug](./debug) | Read responses/logs and fix common mistakes | A repeatable development loop |
-| [Next steps](./next-steps) | Add real actions, permissions and tests | A plan for your first useful release |
+Look for **PASS isolated package**. If you need a compiler or a checkout, start with [toolchain setup](./setup).
 
-Choose one language. The four language chapters implement the same action; they are alternatives, not four steps you must complete.
+## Follow the same project on your phone
 
-## Commands and working directory
+1. [Inspect the project files](./create) to see how AirDeck finds the executable.
+2. [Read the C++ implementation](./cpp) to connect the button to its action.
+3. [Install the package](./install) in the Helper and tap it from Android.
+4. [Diagnose a failed tap](./debug) by checking the catalog, invocation, and log separately.
 
-Commands run from the root of the cloned SDK unless the page explicitly says otherwise. That root contains `deck-plugins`, `capabilities`, `docs` and `tools`.
-
-On macOS use `python3`. On Windows, use `python` if that is how your Python installation is exposed on PATH. The documentation writes `python3` to keep commands consistent.
-
-The new starter projects are generated in `deck-plugins/plugins/<project-name>`. They live there so the included build tooling can use the local SDK without downloading an unreleased module version. You can move a production project into your own repository later; see [project structure and SDK dependencies](../reference/project-structure).
-
-## Already have a plugin?
-
-Skip to [manifest reference](../reference/manifest), [SDK reference](../reference/sdk), or [packaging](../reference/distribution). The existing Echo Beep examples remain available for comparing implementations, but the guided path starts with a new Hello AirDeck project.
+For your next plugin, use a [typed capability import](../guides/index) to read desktop state.

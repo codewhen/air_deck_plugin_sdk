@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.16)
+project(playback LANGUAGES CXX)
+add_executable(playback main.cpp)
+target_compile_features(playback PRIVATE cxx_std_17)
+target_include_directories(playback PRIVATE include)

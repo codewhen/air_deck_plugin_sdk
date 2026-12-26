@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Install a typed capability into the current plugin project."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+import tempfile
+from urllib.request import Request, urlopen
+
+root = Path(__file__).resolve().parent
+sys.path.insert(0, str(root / 'capabilities/tools'))
+import generate
+
+
+def add(args):
+    path = Path('manifest.json')
+    manifest = json.loads(path.read_text())
+    cap = args.id
+    if not re.fullmatch(r'[a-z][a-z0-9_.]+', cap):
+        raise ValueError('Invalid capability ID')
+    if args.local:
+        schema = json.loads(args.local.read_text())
+    elif cap.startswith('core.'):
+        schema = json.loads((root / 'capabilities/schemas' / (cap + '.json')).read_text())
+    else:
+        provider = args.provider or cap.rsplit('.', 1)[0]
+        if not cap.startswith(provider + '.'):
+            raise ValueError('Invalid provider')
+        url = args.registry.rstrip('/') + '/' + provider + '/' + cap
+        request = Request(url, headers={'User-Agent':'AirDeck-CLI/1.0', 'Accept':'application/json'})
+        with urlopen(request, timeout=30) as response:
+            schema = json.load(response)
+    if schema['id'] != cap:
+        raise ValueError('Unexpected capability')
+    if not __debug__:
+        raise ValueError('Schema validation requires Python assertions')
+    generate.validate(schema)
+    for group in ['methods', 'topics', 'types', 'permissions']:
+        for key in schema[group]:
+            if group != 'permissions' and not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*', key):
+                raise ValueError('Invalid identifier')
+    for obj in schema['types'].values():
+        for name, field in obj['properties'].items():
+            if not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*', name):
+                raise ValueError('Invalid field')
+            for value in field.get('enum', []):
+                if not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*', value):
+                    raise ValueError('Invalid enum')
+    if '..' in cap or cap.endswith('.') or (cap.startswith('core.') and cap.count('.') != 1):
+        raise ValueError('Invalid namespace')
+    version = schema['version']
+    digest = hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest()
+    lock = Path('airdeck.lock')
+    pins = json.loads(lock.read_text()) if lock.exists() else {}
+    pin = dict(version=version, sha256=digest)
+    if cap in pins and pins[cap] != pin:
+        raise ValueError('Import differs from locked contract')
+    pins[cap] = pin
+    permissions = list(schema['permissions'])
+    for i, key in enumerate(permissions, 1):
+        print(i, key, schema['permissions'][key])
+    selected = args.permission or []
+    if not selected:
+        for token in input('Permission numbers separated by spaces: ').split():
+            if not 1 <= int(token) <= len(permissions):
+                raise ValueError('Unknown permission')
+            selected.append(permissions[int(token)-1])
+    if not selected or not set(selected) <= set(permissions):
+        raise ValueError('Select valid permissions')
+    optional = args.optional
+    if optional is None:
+        optional = input('Optional import? [y/N] ').lower() == 'y'
+    use = dict(id=cap, min_version=version, max_version=str(int(version.split('.')[0])+1)+'.0.0', optional=optional)
+    if not cap.startswith('core.'):
+        provider = args.provider or cap.rsplit('.', 1)[0]
+        if not cap.startswith(provider + '.'):
+            raise ValueError('Invalid provider')
+        use['provider'] = provider
+        deps = manifest.setdefault('dependencies', [])
+        dep = next((d for d in deps if d['id']==provider), None)
+        if dep is None:
+            deps.append(dict(id=provider, optional=optional))
+        elif not optional:
+            dep['optional'] = False
+    uses = manifest.setdefault('uses', [])
+    if any(u['id']==cap for u in uses):
+        raise ValueError('Already imported')
+    uses.append(use)
+    for key in selected:
+        if key not in manifest.setdefault('permissions', []):
+            manifest['permissions'].append(key)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        generate.generate(schema, out)
+        dest = Path('include/airdeck')
+        dest.mkdir(parents=True, exist_ok=True)
+        for header in (out/'cpp').glob('*.hpp'):
+            if (dest/header.name).exists():
+                raise ValueError('Header name collision: ' + header.name)
+            shutil.copy(header, dest)
+        shutil.copy(root/'capabilities/generated/cpp/capability_transport.hpp', dest)
+        sdk = root/'deck-plugins/sdk/cpp'
+        shutil.copytree(sdk/'vendor/nlohmann', dest.parent/'nlohmann', dirs_exist_ok=True)
+        shutil.copy(sdk/'export.hpp', dest)
+        host = (sdk/'decksdk.hpp').read_text()
+        host = re.sub(r'#include "../../../capabilities/generated/cpp/.*?"', '', host)
+        (dest/'decksdk.hpp').write_text(host.replace('#pragma once', '#pragma once\n#include "capability_transport.hpp"'))
+    lock.write_text(json.dumps(pins, indent=2)+'\n')
+    path.write_text(json.dumps(manifest, indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('command', choices=['add'])
+    parser.add_argument('id')
+    parser.add_argument('--local', type=Path)
+    parser.add_argument('--registry', default='https://airdeck.codewhen.com/api/airdeck/v1/plugins/capabilities')
+    parser.add_argument('--provider')
+    parser.add_argument('--permission', action='append')
+    parser.add_argument('--optional', action=argparse.BooleanOptionalAction)
+    add(parser.parse_args())

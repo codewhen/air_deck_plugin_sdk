@@ -17,23 +17,13 @@ Plugins contribute Stream Deck actions using the same public SDK whether bundled
 
 All declared permissions are required. Users approve before execution and can view/revoke them in Plugins. Adding permissions in an update requires approval. Bundled plugins can be removed or disabled and have no elevated permissions.
 
-Go plugins implement the catalog/invoke interface and optional `Init(*decksdk.Host)`:
+C++17 plugins implement catalog and invoke, and can override init to obtain the Helper host. See [typed imports](../IMPORTS.md). Reserve stdout for SDK messages and send diagnostics to stderr.
 
-```go
-func (p *plugin) Init(host *decksdk.Host) {
-    p.media = media.NewClient(host)
-}
-// During an invocation:
-_, err := p.media.TogglePlayback(ctx, media.Empty{})
-```
-
-Python plugins use `init(host)` and import `Client, Empty` from `airdeck_sdk.core.media`. Java plugins implement `PluginHost.Initializer`; C++ plugins override `init(Host&)`. Readers remain active during invocations. Only SDK JSON messages may go to stdout; diagnostics use stderr.
-
-Providers declare `capability_schemas` paths in their source manifest. Packing validates and embeds those schemas into the packaged manifest's `capabilities`, adding schema resources to `files`. Capability IDs and permission IDs start with the provider's plugin ID. Use the public generator to produce provider/client code. Register generated dispatch using `host.Provide`, `host.provide`, or the equivalent API; publish declared topic values through `host.Publish`/`publish`.
+Providers declare `capability_schemas` paths in their source manifest. Packing validates and embeds those schemas into the packaged manifest's `capabilities`, adding schema resources to `files`. Capability IDs and permission IDs start with the provider's plugin ID. Use `airdeck add` to generate typed C++ clients. Register generated dispatch using `host.Provide`, `host.provide`, or the equivalent API; publish declared topic values through `host.Publish`/`publish`.
 
 Consumers declare both `dependencies` (plugin ID, `min_version`, optional exclusive `max_version`) and `uses` (capability ID, `provider`, compatible versions). Dependencies download only from the configured marketplace or bundled archives, with one approval flow for the resolved package set.
 
-See `plugins/examples/capability-provider` and `capability-consumer` for a typed counter provider/consumer, and the Echo examples for basic plugins in Go, Python, Java and C++. Build and pack:
+See [C++ examples](plugins/examples/README.md) for playback subscriptions and a recording provider. Build and pack:
 
 ```sh
 cd deck-plugins

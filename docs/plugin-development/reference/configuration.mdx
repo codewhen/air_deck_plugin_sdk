@@ -28,7 +28,7 @@ If a config can change while the process runs, decide whether you reload it per 
 
 The helper starts the plugin from its installed directory. Use that directory or an entrypoint-relative path to locate packaged resources. Do not refer to `/Users/...`, an SDK checkout, or a build machine's absolute dependency path.
 
-A Java/Python launcher should locate runtime files beside itself. Native executables may need an executable-relative path if they change the working directory before reading a resource.
+Resolve installed resources relative to the executable.
 
 ## Keep ownership and upgrades clear
 

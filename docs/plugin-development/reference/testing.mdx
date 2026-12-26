@@ -8,17 +8,18 @@ A plugin has several separate test boundaries: its own logic, SDK messages, pack
 ## Test the SDK and your implementation
 
 ```sh
-go -C deck-plugins test ./...
-python3 -m unittest discover -s deck-plugins/sdk/python/tests -v
-python3 -m unittest discover -s capabilities/tests -p test_contracts.py -v
+bash tools/test_cpp_imports.sh
+python3 -m unittest discover -s capabilities/tests -v
 ```
 
-Test your own action logic separately from the SDK. For cross-language transport fixtures, install a C++17 compiler, JDK and Gson, then run `python3 -m unittest discover -s capabilities/tests -v` with `GSON_JAR` set.
 
-## Verify installed tutorial packages
+The first command builds a local listener descriptor and imports its schema into a separate C++ project. It also exercises the playback example through a simulated Helper. The second checks the message protocol, input validation and generated client output.
+
+## Verify a standalone C++ package
 
 ```sh
-python3 tools/test_packaged_examples.py   deck-plugins/dist/examples/go/com.example.echo.deckPlugin   deck-plugins/dist/examples/python/com.example.echo.deckPlugin   deck-plugins/dist/examples/java/com.example.echo.deckPlugin   deck-plugins/dist/examples/cpp/com.example.echo.deckPlugin
+python3 tools/build_examples.py cpp
+python3 tools/test_packaged_examples.py deck-plugins/dist/examples/cpp/*.deckPlugin
 ```
 
 This exercises catalog, successful invocation, unknown-action errors and correlation from a fresh extracted directory. It clears `PYTHONPATH` and `CLASSPATH` so a developer's environment cannot mask missing dependencies. It plays a brief beep for each implementation.
@@ -34,7 +35,7 @@ This exercises catalog, successful invocation, unknown-action errors and correla
 - Verify every OS/architecture you claim, including the Windows helper rather than only a cross-compilation.
 - Inspect the archive for missing resources, secrets, personal config and unexpected binaries.
 
-The currently documented example packaging was executed on macOS. Windows-specific launchers and commands are supplied for verification; compilation on another OS does not certify Windows execution.
+Verify the package on every supported operating system.
 
 ## Test a generated starter
 

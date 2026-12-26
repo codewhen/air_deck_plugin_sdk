@@ -11,11 +11,13 @@ Every plugin package has a `manifest.json` at its root.
 
 ```json
 {
-  "id": "com.example.echo",
-  "name": "Echo Beep",
+  "id": "com.yourname.hello",
+  "name": "Hello AirDeck",
   "version": "1.0.0",
   "api_version": 2,
-  "entrypoint": "./echo-plugin",
+  "mode": "targeted",
+  "types": [],
+  "entrypoint": "./plugin",
   "permissions": [],
   "files": []
 }
@@ -32,7 +34,7 @@ Every plugin package has a `manifest.json` at its root.
 | `entrypoint` | Relative path to the executable or supported executable script. |
 | `files` | Relative resource paths included in the archive. |
 | `config` | Optional relative config resource, included by the packer. |
-| `permissions` | Required capability permission IDs; an empty list means no broker permissions are requested. |
+| `permissions` | Every permission requested, including optional grants. The corresponding `uses` entry determines whether the import is required. |
 
 The example manifests also use `mode: "targeted"` and `types: []`. Keep targeted routing for button-driven examples. Do not mark a community plugin as built-in.
 
@@ -45,7 +47,15 @@ The example manifests also use `mode: "targeted"` and `types: []`. Keep targeted
 }
 ```
 
-All requested permissions are required. Users approve them before execution. Adding permissions in an update requires approval again; users can revoke grants in the helper.
+A required import must be available, compatible and approved for the plugin to start. An optional import allows the remaining features to start without it. Ask for read and control independently. For an [optional OBS indicator](../guides/obs), the author runs this command in the consumer project.
+
+```sh
+airdeck add com.airdeck.obs.state --permission com.airdeck.obs.state.record.read --optional
+```
+
+The CLI adds `optional: true` to the capability use and to a new provider dependency. A required import from the same provider keeps the dependency required. The user can change optional grants in the Helper’s plugin permissions. A new executable or changed manifest goes through approval again.
+
+For a method that reads state before acting, request both the read and control grants. If either operation is optional, check it separately when the plugin starts.
 
 ## Providing or depending on capabilities
 
@@ -68,6 +78,10 @@ On Windows, native binaries use `.exe`. `tools/build_examples.py` selects the co
 `poll_tier` opts into host-scheduled refresh. Use the host scheduler instead of your own repeating timer. Use `high`, `normal` or `low`. The helper owns the configurable timing policy; do not implement an independent timer using a guessed interval.
 
 `builtin` identifies helper-managed packages. Community manifests should not claim built-in status. Being bundled is not elevated broker authority and does not remove required permission checks.
+
+## Optional access in the Helper
+
+Open **Plugins**, choose the consumer, and select **Review access**. Check each optional read you want to allow. When reviewing an update, check those selections again. If the feature is unavailable after approval, verify the installed provider and capability versions separately.
 
 ## Versioned requirement objects
 

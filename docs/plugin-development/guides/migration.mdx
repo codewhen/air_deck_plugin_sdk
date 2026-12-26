@@ -1,0 +1,29 @@
+---
+title: "Migrate a plugin to C++"
+description: "Keep existing deck actions working when you replace a Go, Python, or Java plugin with a C++17 executable."
+---
+
+AirDeck maintains one public authoring SDK for C++17. Previous Go, Python, and Java plugin adapters and their starter projects have been retired. The Helper and Android still exchange the same versioned capability data.
+
+## Preserve what a deck saves
+
+Before changing the implementation, save a catalog response, one invocation from an existing button, and a listener update for each target. Use those values as regression cases.
+
+| Keep stable | Why |
+| --- | --- |
+| Plugin ID and button IDs | Installed decks refer to them. |
+| Action and off-action strings | Saved taps still need to reach the correct handler. |
+| Input names and target IDs | A mute button must keep controlling the same source. |
+| Topic IDs, field names, and types | Existing listener rules depend on the contract. |
+
+## Port the executable
+
+1. Create a [C++ project](../get-started/create) in a separate folder. Preserve the existing manifest identity and increase the package version.
+2. Move catalog entries into `catalog()` and route actions in `invoke()`. Validate arguments before dispatching actions.
+3. Import capabilities with [airdeck add](./index). Compare requested permissions with the existing manifest. Keep optional features independent of required controls.
+4. Register provider methods in `init`. Publish state from observations. Retain cancellation callbacks for subscriptions.
+5. Build a native executable for each OS and architecture. Remove launch scripts and language runtimes from the package.
+
+## Verify the upgrade
+
+Install the old package, save a button, and update through the Helper. Review the new package and grants. Tap the existing button, change the state externally, and disconnect the provider. Check that another unrelated action still works. Keep the previous package available until the update passes these checks.

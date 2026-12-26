@@ -7,7 +7,7 @@ A capability is a versioned service. A generated client turns its method/type sc
 
 ## Available contracts
 
-The authoritative contracts are under `capabilities/schemas`. Generated clients are under `capabilities/generated`; Python clients also ship in its SDK package.
+The authoritative contracts are under `capabilities/schemas`. Generated clients are under `capabilities/generated`.
 
 | Capability | Operations |
 | --- | --- |
@@ -18,38 +18,17 @@ The authoritative contracts are under `capabilities/schemas`. Generated clients 
 
 Read each schema for exact method names, payload types and permission IDs. Supported behavior depends on the user's OS and helper version. A successful command does not guarantee that a player supports every operation.
 
-## Go media example
+## C++ media example
 
-```go
-import (
-    "context"
-    media "github.com/codewhen/air_deck_plugin_sdk/capabilities/generated/go/media"
-    "github.com/codewhen/air_deck_plugin_sdk/deck-plugins/sdk/go/decksdk"
-)
+Run `airdeck add core.media` from your project and choose playback read access. In the plugin initialization method, construct the generated client using the host.
 
-type plugin struct { media *media.Client }
-func (p *plugin) Init(host *decksdk.Host) {
-    p.media = media.NewClient(host)
-}
-// Inside Invoke, return the error from the operation:
-// _, err := p.media.TogglePlayback(context.Background(), media.Empty{})
+```cpp
+airdeck::media::Client media{host};
+auto state = media.getPlayback({});
+cancel = media.subscribePlayback(update);
 ```
 
-Declare `core.media.playback.control` in permissions and the `core.media` compatible version in `uses`. Add read permissions only when reading playback, track or volume state.
-
-## Python media example
-
-```python
-from airdeck_sdk.core.media import Client, Empty
-
-def init(self, host):
-    self.media = Client(host)
-
-# Inside invoke:
-# self.media.toggle_playback(Empty())
-```
-
-In Java, generated clients are in `com.airdeck.capabilities`; pass `PluginHost` as transport. In C++, include the generated capability header and instantiate its client with the host transport. Both complete SDK transport examples are exercised by the public cross-language integration tests.
+Include `<airdeck/media.hpp>`. Store the cancellation function on the plugin and call it before releasing the callback state. See the complete example in `deck-plugins/plugins/examples/playback/main.cpp`.
 
 ## Subscriptions and permissions
 

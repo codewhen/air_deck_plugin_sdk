@@ -1,9 +1,19 @@
 ---
-title: "Documentation"
+title: "Plugin API reference"
 description: "A topic-by-topic reference for the complete plugin development workflow."
 ---
 
 Use this section to look up exact concepts, fields, APIs and behaviors. If you want a working first project, start with [Get started](../get-started/index) and return here when a topic becomes relevant.
+
+## Find the right contract
+
+| If you need to… | Read |
+| --- | --- |
+| Request access to a method or topic | [Manifest](./manifest) and [capability clients](./capabilities) |
+| Preserve a saved action or add a second icon | [Buttons and actions](./catalog) and [deck listeners](../deck-listeners) |
+| Share data with a community plugin | [Providers](./providers) and [the recording example](../guides/export) |
+| Debug a timeout or a missing update | [Protocol](./protocol) and [troubleshooting](./troubleshooting) |
+| Prepare an update | [Compatibility](./versioning) and [distribution](./distribution) |
 
 ## Understand the system
 
@@ -14,7 +24,7 @@ Use this section to look up exact concepts, fields, APIs and behaviors. If you w
 
 ## Implement the behavior
 
-- [SDK reference](./sdk): required/optional interfaces and host methods in all four languages.
+- [SDK reference](./sdk): C++ callbacks, service methods and subscription lifetimes.
 - [Protocol reference](./protocol): JSON lines, correlation, request/reply shapes, lifecycle and errors.
 - [Core capabilities](./capabilities): typed clients, permissions and subscriptions.
 - [Media](./core-media), [keyboard](./core-keyboard), [pointer](./core-pointer), [applications](./core-apps): complete method/topic/type references generated from the public schemas.

@@ -35,7 +35,7 @@ A display title is the label the user sees. Changing it does not require changin
 | `editor.tap` | Makes the action available to tap-button editing |
 | `editor.toggle` | Makes it available to toggle-button editing |
 
-The Go/helper button model also has an optional `component_id` for advanced component integration. It is not needed by the starter and is not a promise of arbitrary custom phone screens.
+The Helper button model also has an optional `component_id` for advanced component integration. It is not needed by the starter and is not a promise of arbitrary custom phone screens.
 
 ## Multiple buttons
 
@@ -45,7 +45,7 @@ Keep catalog discovery fast. If dynamic data is temporarily unavailable, decide 
 
 ## Handling body and payload
 
-The routed request has both `body` and `payload`. Their meaning depends on the action/host event you define. Go receives raw JSON; Python receives decoded dictionaries; Java and C++ receive JSON strings in their basic invocation interface.
+The Helper passes `body` and `payload` as JSON strings. Parse them according to your action contract.
 
 Document your expected fields, required values and validation. Reject unsupported actions and invalid input before operating on the desktop. Do not treat arbitrary strings as shell commands just because they arrived in a button payload.
 
@@ -58,3 +58,9 @@ For a toggle that controls an external application, use observed application sta
 ## Saved-layout compatibility
 
 Existing layouts may retain old action names. When changing a catalog, preserve compatible actions or provide a clear migration. Keep a stable plugin ID across version upgrades, and test both a new layout and an existing saved button.
+
+## Display a different icon for each state
+
+Use `icon_key` for the default icon and `on_icon_key` for the active state. A toggle can share one icon until the user chooses another. Use `action` to turn the feature on and `action_off` to turn it off.
+
+For a mute button, pair explicit mute and unmute commands with a listener for the selected microphone. A tap changes the icon immediately. A rejection restores its previous state. A listener update changes the display without running a command. See the [listener binding example](../deck-listeners).

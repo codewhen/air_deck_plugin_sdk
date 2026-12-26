@@ -3,20 +3,17 @@ title: "Package and distribute"
 description: "Ship runtime-complete packages for the correct operating system."
 ---
 
-A build produces an executable or language runtime files. Packaging arranges them into an installable `.deckPlugin`. Distribution shares that package with users. Test each stage; a successful compiler command alone is not an installation check.
+A build produces a native executable. Packaging arranges the binary and its resources into an installable `.deckPlugin`. Distribution shares that package with users. Test each stage; a successful compiler command alone is not an installation check.
 
 ## Build a tutorial package
 
 From the SDK root:
 
 ```sh
-python3 tools/build_examples.py go
-python3 tools/build_examples.py python
-python3 tools/build_examples.py java --gson /absolute/path/to/gson.jar
 python3 tools/build_examples.py cpp
 ```
 
-Outputs are separated by language under `deck-plugins/dist/examples`. All Echo examples use the same plugin ID, so install one at a time. The builder selects Windows native launchers when run on Windows.
+Find the C++ package under `deck-plugins/dist/examples/cpp/`.
 
 ## Package your own plugin
 
@@ -30,9 +27,8 @@ The resulting `.deckPlugin` is a ZIP archive. It contains the manifest, entrypoi
 
 ## Platform and runtime requirements
 
-Go and C++ plugins are native binaries: build and verify on each supported OS/architecture. Do not rename a macOS executable to `.exe` or assume a Linux binary runs on Windows.
+Build the native C++ binary on each supported platform and test it with its target Helper.
 
-Python example packages include SDK Python files but still require Python on PATH. Java examples include SDK classes and a separate Gson JAR, but still require Java 17+. Windows Java/Python examples use a native launcher built with Go so the helper can start them directly. Neither bundles the interpreter/JVM.
 
 ## License and update information
 
@@ -53,19 +49,18 @@ python3 tools/plugin.py build my-first-plugin
 python3 tools/plugin.py test my-first-plugin
 ```
 
-For Java, pass a vetted Gson JAR to the build command. The test reads the configured action, so change `airdeck.build.json`'s `action` when replacing the starter's `hello` behavior.
 
 ## Native release matrix
 
-Keep packages for macOS/Windows and CPU architectures distinct. A native Go/C++ executable compiled for one target cannot be made compatible merely by changing its filename. Verify launch behavior and dependencies on the actual target computer.
+Keep packages for macOS/Windows and CPU architectures distinct. A native C++ executable compiled for one target cannot be made compatible merely by changing its filename. Verify launch behavior and dependencies on the actual target computer.
 
-A cross-compiled Windows launcher is evidence that the source compiles for Windows. It is not evidence that a GUI-started helper can find Python/Java, that OS permissions are correct, or that the action works on that computer.
+Verify Windows executables on Windows.
 
 ## Inspect the final archive
 
-Open the ZIP using an archive viewer. Check the root manifest, executable/script mode, resource paths, runtime JAR/SDK files and notices. Inspect the packaged manifest because the builder may have selected a different platform entrypoint than the source manifest.
+Open the ZIP using an archive viewer. Check the root manifest, executable/script mode, resource paths, runtime libraries and notices. Inspect the packaged manifest because the builder may have selected a different platform entrypoint than the source manifest.
 
-The generic packer includes only the entrypoint and declared resources. It does not recursively bundle every shared library, install Python/Java, or scan arbitrary dependencies. Prepare a runtime-complete directory before calling it.
+The generic packer includes only the entrypoint and declared resources. It does not recursively bundle every shared library, install platform dependencies, or scan arbitrary dependencies. Prepare a runtime-complete directory before calling it.
 
 ## Release information to publish
 

@@ -12,7 +12,7 @@ python3 capabilities/tools/generate.py
 python3 capabilities/tools/generate.py --baseline /path/to/released/schemas
 ```
 
-Generated Go, Python, Java, C++ and Kotlin clients hide JSON routing. Each method and topic declares permissions; required permissions have descriptions in the contract. Contracts currently support closed objects containing strings/enums, booleans, integers and numbers with range constraints; fields are required in this schema version. Breaking existing types/methods/topics requires a new major contract version; additive operations can use the current major version.
+Generated C++ plugin clients, Go Helper bindings and Kotlin Android clients hide JSON routing. Each method and topic declares permissions; required permissions have descriptions in the contract. Contracts currently support closed objects containing strings/enums, booleans, integers and numbers with range constraints; fields are required in this schema version. Breaking existing types/methods/topics requires a new major contract version; additive operations can use the current major version.
 
 Core providers are `core.pointer`, `core.keyboard`, `core.media` (playback, track, volume and mute), and `core.apps`. Native adapters live under `firmware/internal/core/native`. Hotkeys and launching remain removable plugins using core primitives. Mouse, keyboard, media and volume sidecars are retired. No plugin executable is needed for dedicated controls or media/volume deck tiles.
 
@@ -44,7 +44,7 @@ Only hotkey and launch are bundled by default. The manifest `builtin` flag is di
 
 Wire protocol 5 and component versions 1.4.0 ship together. Saved legacy media/volume/mouse/keyboard bindings translate to core bindings; hotkey, launch and community IDs remain intact. Missing plugins/icons preserve references.
 
-Run Go tests in both modules, Flutter tests/analyzer, Android compilation/unit tests, and `python3 -m unittest discover -s capabilities/tests -v`. Java fixture tests need Gson (`GSON_JAR`, or a cached Gradle Gson jar). C++ includes the pinned MIT-licensed nlohmann JSON header.
+Run Helper Go tests and C++ plugin integration tests, Flutter tests/analyzer, Android compilation/unit tests, and `python3 -m unittest discover -s capabilities/tests -v`.
 
 Windows CI uses C++/WinRT SDK headers for track/playback observation. MinGW-only cross builds without those headers retain input, playback commands and volume state, but report track/playback observation unavailable. Test actual OS interaction on Windows and macOS before release; compilation does not substitute for a hardware smoke test.
 
@@ -58,9 +58,8 @@ PC plugin data models live under `data/models/plugin.dart`. Installation and gra
 
 The former plugin broker registry and media wire messages are removed. Capability
 subscriptions are the single state path; Android volume and saved mute controls
-read the same typed media snapshot as the dedicated screen. The Go SDK's optional
-`Poll() error` refreshes its source and publishes through `Host.Publish`; it does
-not return broker states. API v1 packages remain inactive until upgraded.
+read the same typed media snapshot as the dedicated screen. A C++ provider overrides
+`pollTopic` and publishes through `host.publish`. API v1 packages remain inactive until upgraded.
 
 Native adapters mirror the capability boundaries under
 `firmware/internal/core/native`: `pointer` owns mouse injection, `keyboard` owns

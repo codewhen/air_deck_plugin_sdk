@@ -28,7 +28,7 @@ def validate(s):
 def field_type(f, mapping, language):
     if f['type'] != 'array': return mapping[f['type']]
     item=f['items']['$ref']
-    return {'go':'[]'+item,'python':'list['+item+']','kotlin':'List<'+item+'>','java':item+'[]','cpp':'std::vector<'+item+'>'}[language]
+    return {'go':'[]'+item,'kotlin':'List<'+item+'>','cpp':'std::vector<'+item+'>'}[language]
 def emit(path,text):
     path.parent.mkdir(parents=True,exist_ok=True); path.write_text(text, encoding="utf-8", newline="\n")
 def generate(s,out):
@@ -52,24 +52,6 @@ def generate(s,out):
     for m,v in methods.items():go.append(f'case "{m}": q,ok:=request.({v["request"]});if !ok{{return nil,&InvalidRequest{{method}}}};return p.{upper(m)}(ctx,q)')
     go.append('};return nil,&UnknownMethod{method}}\ntype InvalidRequest struct { Method string };func(e *InvalidRequest)Error()string{return "invalid request type: "+e.Method}')
     emit(out/'go'/name/'generated.go','\n'.join(go)+'\n')
-    py=['# Generated; do not edit.','from dataclasses import dataclass, asdict','from enum import Enum','from typing import Callable, Protocol, Any, Literal','class Transport(Protocol):','    def call(self, capability: str, method: str, payload: dict) -> dict: ...','    def subscribe(self, capability: str, topic: str, callback: Callable[[dict], None]) -> Callable[[], None]: ...']
-    pt={'string':'str','number':'float','integer':'int','boolean':'bool'}
-    for t,d in types.items():
-        for k,f in d['properties'].items():
-            if f.get('enum'):py+=['class '+t+upper(k)+'(str, Enum):']+['    '+v.upper()+' = '+repr(v) for v in f['enum']]
-        py+=['@dataclass','class '+t+':']+(['    '+k+': '+(t+upper(k) if v.get('enum') else field_type(v,pt,'python')) for k,v in d['properties'].items()] or ['    pass'])
-        enums=[(k,f) for k,f in d['properties'].items() if f.get('enum')]
-        if enums:py+=['    def __post_init__(self):']+['        self.'+k+' = '+t+upper(k)+'(self.'+k+')' for k,f in enums]
-        arrays=[(k,f) for k,f in d['properties'].items() if f['type']=='array']
-        if arrays: py+=['    def __post_init__(self):']+['        self.'+k+' = [v if isinstance(v, '+f['items']['$ref']+') else '+f['items']['$ref']+'(**v) for v in self.'+k+']' for k,f in arrays]
-    py+=['class Client:','    def __init__(self, transport: Transport): self.transport = transport']
-    for m,v in methods.items():py += [f'    def {snake(m)}(self, request: {v["request"]}) -> {v["result"]}:',f'        return {v["result"]}(**self.transport.call("{cap}", "{m}", asdict(request)))']
-    for t,v in topics.items():py += [f'    def subscribe_{t}(self, callback: Callable[[{v["type"]}], None]) -> Callable[[], None]:',f'        return self.transport.subscribe("{cap}", "{t}", lambda data: callback({v["type"]}(**data)))']
-    py+=['class Provider(Protocol):']+[f'    def {snake(m)}(self, request: {v["request"]}) -> {v["result"]}: ...' for m,v in methods.items()]
-    py+=['def dispatch(provider: Provider, method: str, payload: dict) -> dict:']
-    for m,v in methods.items():py += [f'    if method == "{m}": return asdict(provider.{snake(m)}({v["request"]}(**payload)))']
-    py+=['    raise ValueError("unknown capability method")']
-    emit(out/'python'/'airdeck_sdk'/'core'/(name+'.py'),'\n'.join(py)+'\n')
     kt=['// Generated; do not edit.','package com.airdeck.client.core.capability.generated','import kotlinx.serialization.Serializable','import kotlinx.serialization.SerialName','import kotlinx.serialization.json.Json','import kotlinx.serialization.json.JsonElement',f'object {upper(name)} {{','interface Transport : CapabilityTransport']
     ktypes={'string':'String','number':'Double','integer':'Long','boolean':'Boolean'}
     for t,d in types.items():
@@ -80,18 +62,6 @@ def generate(s,out):
     for m,v in methods.items():kt.append(f'suspend fun {m}(request:{v["request"]}):{v["result"]} = Json.decodeFromJsonElement({v["result"]}.serializer(),transport.call("{cap}","{m}",Json.encodeToJsonElement({v["request"]}.serializer(),request)))')
     for t,v in topics.items():kt.append(f'suspend fun subscribe{upper(t)}(callback:({v["type"]})->Unit):()->Unit = transport.subscribe("{cap}","{t}") {{ callback(Json.decodeFromJsonElement({v["type"]}.serializer(),it)) }}')
     kt+=['}','}'];emit(out/'kotlin'/(upper(name)+'.kt'),'\n'.join(kt)+'\n')
-    jt={'string':'String','number':'double','integer':'long','boolean':'boolean'}
-    java=['// Generated; Gson supplies JSON encoding.','package com.airdeck.capabilities;','import com.google.gson.*;','import java.util.function.Consumer;',f'public final class {upper(name)} {{','public interface Transport extends CapabilityTransport {}','private static final Gson JSON = new Gson();']
-    for t,d in types.items():
-        for k,f in d['properties'].items():
-            if f.get('enum'):java.append('public enum '+t+upper(k)+' {'+','.join('@com.google.gson.annotations.SerializedName("'+v+'") '+v.upper() for v in f['enum'])+'}')
-        java.append('public static final class '+t+' { '+' '.join('public '+(t+upper(k) if v.get('enum') else field_type(v,jt,'java'))+' '+k+';' for k,v in d['properties'].items())+' }')
-    java+=['public interface Provider {']+[v['result']+' '+m+'('+v['request']+' request);' for m,v in methods.items()]+['}','public static JsonObject dispatch(Provider p,String method,JsonObject payload){switch(method){']
-    for m,v in methods.items():java.append(f'case "{m}": return JSON.toJsonTree(p.{m}(JSON.fromJson(payload,{v["request"]}.class))).getAsJsonObject();')
-    java+=['default: throw new IllegalArgumentException("unknown method");}}','public static final class Client { private final CapabilityTransport t; public Client(CapabilityTransport t){this.t=t;}']
-    for m,v in methods.items():java.append(f'public {v["result"]} {m}({v["request"]} p){{return JSON.fromJson(t.call("{cap}","{m}",JSON.toJsonTree(p).getAsJsonObject()),{v["result"]}.class);}}')
-    for topic,v in topics.items():java.append(f'public Runnable subscribe{upper(topic)}(Consumer<{v["type"]}> fn){{return t.subscribe("{cap}","{topic}",raw->fn.accept(JSON.fromJson(raw,{v["type"]}.class)));}}')
-    java+=['}','}'];emit(out/'java'/'com'/'airdeck'/'capabilities'/(upper(name)+'.java'),'\n'.join(java)+'\n')
     cpp=['// Generated; requires nlohmann/json.hpp.','#pragma once','#include <nlohmann/json.hpp>','#include "capability_transport.hpp"','#include <functional>','#include <string>','#include <vector>',f'namespace airdeck::{name} {{','using json=nlohmann::json;','using Transport=airdeck::Transport;']
     ct={'string':'std::string','number':'double','integer':'int64_t','boolean':'bool'}
     for t,d in types.items():
@@ -126,7 +96,6 @@ def main():
             old=a.baseline/(s['id']+'.json')
             if old.exists():check_compatibility(s,json.loads(old.read_text()))
         generate(s,a.out)
-    emit(a.out/'java/com/airdeck/capabilities/CapabilityTransport.java','package com.airdeck.capabilities;\nimport com.google.gson.JsonObject;\nimport java.util.function.Consumer;\npublic interface CapabilityTransport {JsonObject call(String capability,String method,JsonObject payload);Runnable subscribe(String capability,String topic,Consumer<JsonObject> callback); }\n')
     emit(a.out/'cpp/capability_transport.hpp','#ifndef AIRDECK_CAPABILITY_TRANSPORT_HPP\n#define AIRDECK_CAPABILITY_TRANSPORT_HPP\n#include <nlohmann/json.hpp>\n#include <functional>\n#include <string>\nnamespace airdeck { struct Transport {virtual nlohmann::json call(std::string,std::string,nlohmann::json)=0;virtual std::function<void()> subscribe(std::string,std::string,std::function<void(nlohmann::json)>)=0;virtual ~Transport()=default;};}\n#endif\n')
     emit(a.out/'kotlin/CapabilityTransport.kt','package com.airdeck.client.core.capability.generated\nimport kotlinx.serialization.json.JsonElement\ninterface CapabilityTransport {suspend fun call(capability:String,method:String,payload:JsonElement):JsonElement;suspend fun subscribe(capability:String,topic:String,callback:(JsonElement)->Unit):()->Unit}\n')
     if a.schemas.resolve()==(ROOT/'capabilities/schemas').resolve():
@@ -135,6 +104,5 @@ def main():
             emit(host/'pc_app/assets/capabilities.json',json.dumps(schemas,indent=2)+'\n')
             raw=json.dumps(schemas,separators=(',',':'))
             emit(host/'firmware/internal/capability/contracts_generated.go','// Code generated; DO NOT EDIT.\npackage capability\nconst CoreContractsJSON = `'+raw+'`\n')
-        for p in (a.out/'python/airdeck_sdk/core').glob('*.py'):emit(ROOT/'deck-plugins/sdk/python/airdeck_sdk/core'/p.name,p.read_text())
     subprocess.run(['gofmt','-w',str(a.out/'go')],check=True)
 if __name__=='__main__':main()

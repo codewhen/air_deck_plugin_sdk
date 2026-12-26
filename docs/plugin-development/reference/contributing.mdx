@@ -27,13 +27,13 @@ The public SDK is Apache-2.0 licensed. Community plugin implementations may have
 
 ## The two documentation sections
 
-`docs/plugin-development/get-started` contains the sequential beginner path. `docs/plugin-development/reference` contains topic-based explanations and generated core contract references. Add a page to the corresponding `meta.json` so navigation and previous/next order remain intentional.
+Keep the three sections distinct. Put the sequential C++ button tutorial in `get-started`, task-oriented imports and exports in `guides`, and contracts in `reference`. Register each new page in its directory’s `meta.json`.
 
 Keep each tutorial outcome verifiable. Include prerequisites, the working directory, complete starter code or a direct source link, build/test commands and expected output. Define unfamiliar terms before using them.
 
 ## Starter contributions
 
-Starter implementations live under `tools/templates`. The creator inserts a plugin ID into those templates. Update the template and its documentation together. Run the all-language starter tests with `GSON_JAR` pointing to a vetted local Gson JAR.
+Starter implementations live under `tools/templates`. The creator inserts a plugin ID into those templates. Update the template and its documentation together. Run `python3 tools/test_starters.py` to verify the C++ starter.
 
 Do not add OS side effects merely to make a beginner demo look more exciting. A minimal diagnostic action should remain predictable and require no broker permissions.
 

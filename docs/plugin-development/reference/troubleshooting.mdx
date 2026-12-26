@@ -5,19 +5,19 @@ description: "Find missing runtimes, permissions and protocol problems."
 
 Start with the first failing boundary: project creation, build, package start, catalog, invocation, capability call or real-device UI. A symptom late in the flow may come from an earlier packaging error.
 
+## An import fails
+
+| CLI result | What to check |
+| --- | --- |
+| Manifest missing | Change into the folder containing the consumer’s `manifest.json`. |
+| A community capability returns 404 | Confirm the provider ID, publication status and embedded schema. OBS plugin 1.0.0 predates the state export. Use [the OBS import](../guides/obs) with 1.1.0 or newer. |
+| Import differs from locked contract | Compare the new schema with the pinned version and digest in `airdeck.lock`. Check compatibility before intentionally updating the pin. |
+| The compiler cannot find the client | Add the project’s `include` directory to the compiler search path. Use underscores in generated community header names. |
+| The import works but a listener is silent | Check the provider’s version, the selected permission and the user’s grant. Confirm the provider is publishing on the subscribed topic. |
+
 ## The plugin cannot start
 
-Check the manifest entrypoint and archive contents. A native binary must match the computer's OS/architecture. Unix scripts need an executable mode and a valid shebang. Python/Java require their runtime on PATH as seen by the helper process; restart the helper after changing PATH.
-
-On Windows, use the native Python/Java launcher produced by the builder. A `.bat` file is not a substitute for a native entrypoint in the current helper.
-
-## Python reports a missing module
-
-The package needs a local `sdk` directory, not a path into your SDK checkout. Rebuild with `tools/build_examples.py python`. External Python dependencies must be packaged or documented explicitly; the SDK packer does not install them.
-
-## Java reports a missing Gson class
-
-Rebuild with `--gson /absolute/path/to/gson.jar`. The package must include `gson.jar`; the launcher uses both it and `echo-plugin.jar` on the classpath. An environment variable on the developer computer is not a packaged dependency.
+Check that the entrypoint names the packaged executable, it has execute permission, and its architecture matches the Helper. Inspect any dynamic libraries required by the executable.
 
 ## Catalog or invoke does not receive a reply
 
@@ -41,7 +41,7 @@ An existing destination error is an overwrite safeguard. Choose a new project na
 
 A missing `airdeck.build.json` means the project is not a generated starter layout. Use the generic packer for a prepared runtime directory, or create a starter and adapt it. The helper does not require this local build config.
 
-A Java build needs a real Gson file. An empty or relative path from a different working directory is not a dependency. A native compiler error should be fixed before attempting package installation.
+Verify that the compiler can find the C++17 standard library and vendored JSON header.
 
 ## Works in a terminal but not in the helper
 

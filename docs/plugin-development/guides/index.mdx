@@ -1,0 +1,33 @@
+---
+title: "Use capabilities in C++"
+description: "Import a Helper service or another plugin\u2019s listener, then call it through a generated C++ header."
+---
+
+A capability gives a plugin a named set of methods and topics. A method returns one result. A topic sends updates until you cancel the subscription. Both use the Helper connection.
+
+| Goal | Import | What the plugin receives |
+| --- | --- | --- |
+| Know whether music is playing | [core.media](./playback) | A playback snapshot and updates |
+| Follow a recording or a mixer input | [com.airdeck.obs.state](./obs) | OBS recording state or a list of audio inputs |
+| Share a new service | [Export a listener](./export) | A contract that another author can import |
+| Move an existing package to C++ | [Migration checklist](./migration) | A way to preserve saved buttons and permissions |
+
+## What the CLI changes
+
+Run `airdeck add` in the directory containing `manifest.json`. Select the narrowest permissions your feature needs. The tool adds the version range to `uses`, writes the chosen permissions and, for community providers, records the plugin dependency. It installs C++ headers under `include/` and records the schema version and digest in `airdeck.lock`.
+
+Commit those files with the project. The C++ compiler can then build the project offline. Updating a generated header by hand would make the next build difficult to reproduce.
+
+## Choose a source
+
+| Source | Command | When to use it |
+| --- | --- | --- |
+| Helper | `airdeck add core.media` | The schema ships with your SDK checkout. |
+| Marketplace | `airdeck add com.airdeck.obs.state` | A published plugin exports this capability. |
+| Local schema | `airdeck add com.example.recorder.state --local ../recorder/state.json` | You are building the provider and consumer together. |
+
+For a nested capability ID, pass `--provider` with the provider’s exact plugin ID. The default removes the final segment of the capability ID. To test against another registry, pass `--registry` with the capability API base URL.
+
+## Who grants access
+
+The author chooses what to request. The person installing the package approves access in AirDeck Helper. The Helper checks the caller’s grants for each operation. Read access covers all exported fields in the topic. Controlling the application requires the corresponding action permission.

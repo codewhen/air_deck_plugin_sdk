@@ -1,12 +1,9 @@
 {
-  "title": "Get started",
+  "title": "Build your first plugin",
   "pages": [
     "index",
     "setup",
     "create",
-    "go",
-    "python",
-    "java",
     "cpp",
     "install",
     "debug",

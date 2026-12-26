@@ -1,0 +1,78 @@
+---
+title: "Follow OBS recording and audio"
+description: "Import the published OBS contract, choose a read permission, and recover when OBS reconnects."
+---
+
+Use this example when your plugin needs to display recording status while the user operates OBS Studio. The provider is the **OBS plugin** installed in the Helper. The plugin talks to OBS Studio over its WebSocket connection. A consumer talks to the Helper.
+
+## Import the recording listener
+
+Install OBS plugin **1.1.0** or a compatible newer release on the target computer. Enable the WebSocket server in OBS Studio and configure the provider’s host, port and password. Keep those connection details in the provider.
+
+From a fresh consumer project with a manifest, run:
+
+```sh
+airdeck add com.airdeck.obs.state --permission com.airdeck.obs.state.record.read --optional
+```
+
+This imports the **1.0.0** state contract shipped with plugin **1.1.0**. Plugin and contract versions can evolve independently. The CLI only needs the published schema at build time. The installed Helper needs an approved provider at runtime.
+
+## Check the generated files
+
+Look for `include/airdeck/com_airdeck_obs_state.hpp`. In `manifest.json`, confirm the provider is `com.airdeck.obs`, the use is `com.airdeck.obs.state` and the only requested grant is the recording read. An audio read would expose the names and levels of the user’s inputs.
+
+If the registry returns 404, check the public package version. A plugin can appear in Discover before it ships an exported schema.
+
+## Connect the recording indicator
+
+Add the project’s `include` directory to your C++17 build. Include `<airdeck/decksdk.hpp>` and `<airdeck/com_airdeck_obs_state.hpp>`. The following members belong inside your plugin class.
+
+```cpp
+std::function<void()> cancelRecording;
+
+void init(decksdk::Host& host) override {
+    airdeck::com_airdeck_obs_state::Client obs{host};
+    try {
+        cancelRecording = obs.subscribeRecording([](auto state) {
+            std::cerr << (state.active ? "Recording" : "Idle") << std::endl;
+        });
+    } catch (const decksdk::CapabilityError& error) {
+        std::cerr << "Recording unavailable: " << error.what() << std::endl;
+    }
+}
+```
+
+An optional import lets unrelated features start if the user declines the grant. Treat an unavailable provider as unknown. Do not display a missing reading as a confirmed stop.
+
+## Select an audio input
+
+For audio, select `com.airdeck.obs.state.audio.read` during the same import. Repeat `--permission` to request both reads. The audio topic returns `inputs`. Match the saved input `id` before reading `muted` or `volumePercent`. A reordered list must keep the same microphone bound to the button.
+
+## Test disconnection and recovery
+
+Keep the consumer running throughout the test. Use a short disposable recording so you can safely stop it.
+
+| Step | Expected indicator |
+| --- | --- |
+| Start recording from OBS Studio. | Recording |
+| Stop recording. | Idle |
+| Close OBS Studio and wait for the next failed poll. | Unavailable, or the last known icon marked stale |
+| Reopen OBS Studio with its WebSocket server enabled. | Idle, even if the state matches the last reading |
+| Start another recording. | Recording, without another button press in AirDeck |
+
+The OBS provider opens a connection when the Helper polls. An updated Helper expires failed observations and delivers the first successful observation again. The plugin’s callback can then display the recovered state. The subscription example above logs updates. Wire the unavailable callback separately to show the third row in a UI.
+
+## Handle a provider restart
+
+OBS Studio and the OBS plugin have separate lifecycles. When the plugin exits, its subscriptions can end. Register this callback on the host during initialization.
+
+```cpp
+host.onUnavailable([](const std::string& capability, const std::string& topic) {
+    if (capability == "com.airdeck.obs.state" && topic == "recording")
+        std::cerr << "Recording status unavailable" << std::endl;
+});
+```
+
+When the provider becomes available, create a new subscription. Keep a single cancellation function per subscription. If a user revoked access, wait for new approval before subscribing again.
+
+For a native toggle on the phone, [bind a listener](../deck-listeners).

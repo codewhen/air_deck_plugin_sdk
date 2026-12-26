@@ -33,9 +33,15 @@ for name,p in pages.items():
             relative=resolved.relative_to(ROOT.resolve()).as_posix()
             assert relative in pages or relative+'/index' in pages, (name,target)
     assert 'air_mouse_workspace' not in text, 'Public docs must not link private source'
-for language,filename in [('go','main.go'),('python','plugin.py'),('java','Plugin.java'),('cpp','main.cpp')]:
+for language,filename in [('cpp','main.cpp')]:
     template=(SDK/'tools/templates'/language/filename).read_text().replace('__ID_JSON__','\"com.yourname.hello\"').rstrip()
     assert template in (ROOT/'get-started'/(language+'.mdx')).read_text(), 'Tutorial source drift: '+language
+def check_example(page, source):
+    example=(SDK/source).read_text().strip()
+    assert example in (ROOT/page).read_text(), 'C++ example drift: '+source
+
+check_example('guides/playback.mdx','deck-plugins/plugins/examples/playback/main.cpp')
+check_example('guides/export.mdx','deck-plugins/plugins/examples/recording/descriptor.cpp')
 for file in (SDK/'capabilities/schemas').glob('core.*.json'):
     contract=json.loads(file.read_text())
     actual=ROOT/'reference'/(contract['id'].replace('.','-')+'.mdx')

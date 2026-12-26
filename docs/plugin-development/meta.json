@@ -1,8 +1,10 @@
 {
-  "title": "AirDeck developer guide",
+  "title": "AirDeck plugins",
   "pages": [
     "index",
     "get-started",
-    "reference"
+    "guides",
+    "reference",
+    "deck-listeners"
   ]
 }

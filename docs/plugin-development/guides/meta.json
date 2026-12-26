@@ -1,0 +1,10 @@
+{
+  "title": "Capabilities and listeners",
+  "pages": [
+    "index",
+    "playback",
+    "obs",
+    "export",
+    "migration"
+  ]
+}

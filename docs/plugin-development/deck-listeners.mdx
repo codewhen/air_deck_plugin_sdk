@@ -1,0 +1,104 @@
+---
+title: Bind a listener to a deck button
+description: Choose a field, target, and update speed for a native toggle.
+---
+
+A plugin provides state through the existing capability gateway. An action runs a command. A listener describes what the provider observed. A preset connects these two to an editable native control.
+
+## Start with the value the user should see
+
+For a recording indicator, select the OBS recording topic and the `active` field. For an audio toggle, select the audio topic, choose one input ID and use `muted`. The plugin can expose several topics. Each native toggle follows one field and one rule.
+
+| Control | Field and rule | What changes the icon |
+| --- | --- | --- |
+| Recording | Boolean `active` is true | OBS starts or stops recording. |
+| Microphone | Boolean `muted` is true on the saved input | The selected input is muted, even if a different input changes. |
+| Output level | Number `volumePercent` is above 50 | The selected level crosses 50 percent. |
+
+Use [the OBS consumer](./guides/obs) to read the same observations inside another C++ plugin. Use the topic below to expose your own.
+
+## Declare a topic
+
+For a plugin with ID `com.example.audio`, declare a versioned capability in the manifest’s `capabilities` array. This example exports one listener that contains two fields.
+
+```json
+{
+  "id": "com.example.audio.output",
+  "version": "1.0.0",
+  "permissions": { "com.example.audio.output.read": "Read mute and output level" },
+  "methods": {},
+  "types": {
+    "Output": {
+      "type": "object",
+      "properties": {
+        "muted": { "type": "boolean" },
+        "volumePercent": { "type": "number" }
+      },
+      "required": ["muted", "volumePercent"],
+      "additionalProperties": false
+    }
+  },
+  "topics": {
+    "output": {
+      "type": "Output",
+      "permissions": ["com.example.audio.output.read"],
+      "deck": true,
+      "speed": "medium"
+    }
+  }
+}
+```
+
+Set `deck` only for topics you intend to share in full with paired deck clients. Ordinary plugin consumers need the provider dependency, a matching `uses` version range, and approval for the topic permission. A read grant covers both exported fields. Keep actions on their own grants. A preset cannot add permissions.
+
+For a list of independent targets, set `targets` to the array property name. Use a bounded array of closed records with a required string `id`. Put that same ID in the target and use it to route the action. Removed targets yield unavailable state. Preserve IDs across restarts.
+
+## Publish and consume
+
+Store the `decksdk::Host&` received by `init`. Publish through `host.publish("com.example.audio.output", "output", value)`. Declare `poll_tier` for scheduled refreshes and implement `pollTopic` for individual listeners.
+
+A consumer declares these entries alongside its own manifest fields:
+
+```json
+{
+  "dependencies": [
+    {"id":"com.example.audio","min_version":"1.0.0","max_version":"2.0.0"}
+  ],
+  "uses": [
+    {"id":"com.example.audio.output","provider":"com.example.audio","min_version":"1.0.0","max_version":"2.0.0"}
+  ],
+  "permissions":["com.example.audio.output.read"]
+}
+```
+
+Call `host.subscribe("com.example.audio.output", "output", callback)` and keep the stop function for cleanup. A plugin subscription remains active independently of the phone’s current page. Use the generated media client’s subscribePlayback method for playback status with core.media.playback.read. Core imports use the capability version requirement without a plugin dependency.
+
+## Offer an editable toggle
+
+Return this entry in the catalog. Map the two command strings to your plugin’s Invoke handler. Prefer explicit desired states so a repeated request cannot invert the output.
+
+```json
+{
+  "id": "outputMute",
+  "title": "Mute",
+  "action": "output.mute",
+  "action_off": "output.unmute",
+  "icon_key": "volume",
+  "on_icon_key": "volume_off",
+  "columns": 1,
+  "rows": 1,
+  "binding": {
+    "capability": "com.example.audio.output",
+    "topic": "output",
+    "field": "muted",
+    "operator": "true",
+    "speed": "medium"
+  }
+}
+```
+
+Omit action_off for a tap button. For a toggle, the On action runs when moving from Off to On. A boolean rule accepts true or false. A numeric rule can use `above` with operand `50`. Text comparisons ignore case. The chosen field drives the appearance only. The phone never runs an action in response to a listener update.
+
+Use high (50 ms), medium (250 ms) or low (1 second) for visible listeners. The PC Helper selects requested columns and combines them across providers. A tap updates the icon immediately. A rejected request rolls it back. Publish the latest observation after actions even if it is unchanged so the Helper can reconcile the icon. The Helper handles reconnects and lost batches.
+
+Install an updated package through the normal review flow. A changed manifest or binary needs fresh approval. Keep existing topic fields stable for approved consumers and use a new major contract version for incompatible changes.
