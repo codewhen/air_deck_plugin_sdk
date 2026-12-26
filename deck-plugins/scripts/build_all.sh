@@ -15,7 +15,7 @@ cd "$ROOT"
 build_one() {
   local name="$1"
   local bin="$2"
-  local flags=()
+  local flags=(-std=c++17 -O2)
   case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*|Windows_NT)
       rm -f "plugins/$name/${bin}"
@@ -24,7 +24,7 @@ build_one() {
       ;;
   esac
   echo "building $name..."
-  "${CXX:-c++}" -std=c++17 -O2 "${flags[@]}" -Isdk/cpp -Isdk/cpp/vendor \
+  "${CXX:-c++}" "${flags[@]}" -Isdk/cpp -Isdk/cpp/vendor \
     "plugins/$name/cpp/main.cpp" -o "plugins/$name/$bin"
   ./scripts/pack_deckplugin.sh "plugins/$name" "$ROOT/dist"
 }
