@@ -76,3 +76,17 @@ host.onUnavailable([](const std::string& capability, const std::string& topic) {
 When the provider becomes available, create a new subscription. Keep a single cancellation function per subscription. If a user revoked access, wait for new approval before subscribing again.
 
 For a native toggle on the phone, [bind a listener](../deck-listeners).
+
+## Launch OBS before WebSocket connects
+
+OBS plugin **1.2.0** adds the `obs.launch` button. It opens OBS Studio on the computer running the Helper. The launcher works before WebSocket connects and always targets the local computer, even if the plugin controls a remote OBS instance.
+
+On macOS the plugin looks up the OBS bundle in Launch Services. On Windows it checks the standard Program Files installation. On Linux it checks system binaries, Snap and the system Flatpak export. Portable installations in other locations may go undetected.
+
+When the plugin cannot locate OBS, it returns **OBS is not installed**. A launch failure after discovery gets a separate error. These [bottom sheets](./button-messages) require a compatible Helper and Android app. A successful launch does not guarantee WebSocket is ready. Wait for the recording or audio listener before using those controls.
+
+## Try the OBS Kit layout
+
+Install **OBS Kit** from Discover. On Android builds with launcher support, the demo includes **Launch OBS** when the connected plugin exports it. For an existing kit, choose **Add or open demo layout** after updating the plugin. The app places the launcher in a free slot and preserves existing controls.
+
+The OBS Controls pack includes distinct icons for recording, pause, resume, screenshot, streaming, studio mode, transition, launching and audio. The recording and mute toggles use separate state icons. See [kit layouts](./kit-layouts) for button selection and [deck listeners](../deck-listeners) for state changes.

@@ -1,0 +1,44 @@
+---
+title: "Include a Stream Deck layout in a kit"
+description: "Choose exported button IDs, include named inputs, and decide whether a plugin appears separately in Discover."
+---
+
+A kit can install a plugin on the PC and save an editable demo layout on Android. The author chooses the initial controls. The phone uses the catalog from the connected PC to resolve actions, icons, sizes, toggle bindings and available inputs.
+
+## Prepare a catalog entry
+
+Submit the following listing data with your plugin for catalog review. This is a Discover publishing record. The plugin manifest continues to describe the executable, permissions and capabilities.
+
+```json
+{
+  "pluginId": "com.example.studio",
+  "standalone": false,
+  "title": "Studio Kit",
+  "layout": {
+    "name": "Studio",
+    "buttons": ["record", "pause", "input.mute:*"]
+  }
+}
+```
+
+Use your exact manifest ID. With `standalone: false`, Discover lists the kit only. With `standalone: true`, it can also list the plugin separately. The plugin's commands remain available in the button library after installation in either case.
+
+## Pick the buttons
+
+Use the [catalog button ID](../reference/catalog), which can differ from the command the button sends. For example, OBS exports `preset.record` with separate start and stop actions. One selector creates the complete toggle.
+
+- Give the layout a nonblank name of up to 64 characters. Supply 1 to 64 unique selectors, each at most 160 characters.
+- An exact ID must resolve to an editable button from this plugin. A missing required ID prevents the phone from saving an incomplete demo.
+- A final `:*` selects all buttons sharing that prefix. For example, `input.mute:*` matches `input.mute:Mic` and `input.mute:Desktop`. Zero matches are allowed. Export at least one fixed button so the layout can be built while the app is offline.
+- Put fixed buttons first. The phone fills the first available space for each control, respecting its size, up to 64 controls. It resolves dynamic targets at installation time.
+
+For a listener-driven toggle, publish the field binding and both icon states in the catalog. See [Bind a listener](../deck-listeners). The OBS Controls icon pack is bundled by the Android app for OBS. The layout record above contains button references and does not upload artwork.
+
+## Check the install experience
+
+1. Connect to the Helper, open the kit in Discover and approve the PC installation. The phone waits for the installed plugin's button catalog.
+2. Choose **Open layout** to try the saved deck or **Later** to keep browsing. The layout remains available in Stream Deck under Layouts.
+3. Edit the layout and reopen the kit. Check that the edits survive and there is only one saved demo for that provider. If the PC already has the plugin, use **Add or open demo layout**.
+4. Test with one input missing. A named button keeps its saved target. If an input is renamed or discovered later, add or edit that button in the library.
+
+Removing the plugin leaves the editable layout on the phone. Its plugin actions require the provider to be installed. To remove the layout itself, open the layout picker and tap the trash icon beside its name.

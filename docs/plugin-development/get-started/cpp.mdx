@@ -45,3 +45,7 @@ int main() { Plugin plugin; decksdk::run(plugin); }
 ## Try a safe change
 
 Change the title in the catalog to **Check connection** and leave the ID and action intact. Rebuild and run the isolated test. The saved action still works because its identity is unchanged. Restore **Say hello** to follow the [installation steps](./install).
+
+## Handle a failed tap
+
+If an action needs the user's attention, throw `decksdk::UserError("Studio is missing", "Install Studio on your PC and try again.")` from `invoke`. For a success message, call `showMessage` on the host you received in `init`. See [Show a message on the phone](../guides/button-messages) for a complete example.

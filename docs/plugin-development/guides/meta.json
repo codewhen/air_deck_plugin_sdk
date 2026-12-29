@@ -4,6 +4,8 @@
     "index",
     "playback",
     "obs",
+    "button-messages",
+    "kit-layouts",
     "export",
     "migration"
   ]

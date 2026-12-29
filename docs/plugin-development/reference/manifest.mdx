@@ -94,3 +94,7 @@ Specify an upper boundary when the next major version could break your code. Ins
 `capability_schemas` is a source packaging input. The packer validates those JSON files and embeds their contracts in `capabilities` in the archive manifest. The helper consumes the embedded contracts rather than running the generator during installation.
 
 The starter builder also chooses the executable suffix/launcher and lists runtime resources in the packaged `files`. Inspect the final archive manifest when debugging installation, not only the source manifest in your editor.
+
+## Acknowledged button messages
+
+Use `"ack": true` for a button that sends a [message to the phone](../guides/button-messages). An unacknowledged invocation has no reply for the sheet. The title and message are supplied at runtime. No UI field is needed in the manifest.

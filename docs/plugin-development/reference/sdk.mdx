@@ -41,6 +41,12 @@ A callback may run while an action is in flight. Copy the latest observation und
 
 Prefer generated clients over direct transport calls so requests and results use the declared contract types. C++ clients expose failures through exceptions. Subscriptions return an unsubscribe function; Go also returns an error from subscription setup.
 
+## Button feedback
+
+During `invoke`, call `Host::showMessage(const std::string& title, const std::string& message)` for an informational bottom sheet. Throw `decksdk::UserError(title, message)` to return a failed action with a user-facing explanation. A bare exception has no structured sheet. Calls from background work have no command reply to attach to.
+
+See the [complete C++ example](../guides/button-messages) for acknowledgement, length limits and dismissal behavior.
+
 ## Optional listeners
 
 `host.onUnavailable(callback)` takes a callback with the capability ID and topic name. Clear the affected display when a subscription ends. Recreate the subscription when the provider returns. Keep only one active subscription for a given listener. See [the OBS reconnect check](../guides/obs).

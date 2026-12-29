@@ -29,6 +29,20 @@ Implement `catalog` and `invoke`, override `init(decksdk::Host&)` when needed, a
 
 Buttons have a stable ID, user-facing title, action and plugin ID. The examples use `icon_key: "plugins"`, one column and one row. Editor flags indicate tap/toggle support. Optional polling can return button states where supported by the SDK.
 
+## Command feedback on Android
+
+For an acknowledged button invocation, the optional `ui` object belongs on the correlated reply. The Helper forwards it to the phone that sent the command. The SDK supplies the identifiers. Here are two alternative replies for separate requests.
+
+```json
+{"op":"ok","ipc_id":"invoke-1","ui":{"title":"Export complete","message":"Open Videos on your PC to view the clip."}}
+```
+
+```json
+{"op":"error","ipc_id":"invoke-2","code":"action_failed","error":"Studio is missing","ui":{"title":"Studio is missing","message":"Install Studio on your PC and try again."}}
+```
+
+The outer operation determines success. The Helper checks that `ui.title` and `ui.message` are nonblank and at most 256 and 2,048 UTF-8 bytes respectively. AirDeck uses the addressed plugin ID for the source. Set `ack` to true and keep the reply within the [message limits](../guides/button-messages). No standalone UI operation is required.
+
 ## Capability traffic
 
 The SDK can issue `capability.call`, `capability.subscribe`, `capability.publish` and cancellation/unsubscribe messages while processing a host request. The reader must continue running so calls receive replies. Use generated clients and SDK methods for this behavior.

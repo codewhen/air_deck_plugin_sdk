@@ -1,0 +1,73 @@
+---
+title: "Show a message on the phone"
+description: "Return a plugin-supplied title and message for a Stream Deck tap, including a recoverable error when a desktop app is missing."
+---
+
+When a tap needs a response, supply a **title** and a **message**. Android opens a bottom sheet on the phone that sent the command. AirDeck identifies the plugin from the connected catalog and provides the Dismiss button. The plugin controls the two lines of content.
+
+Use a sheet for something the user should read before continuing, such as a missing application or an export location. For a recording indicator that changes while the user works, use a [listener binding](../deck-listeners).
+
+## Choose the command result
+
+| Outcome | C++ inside `invoke` | Result |
+| --- | --- | --- |
+| The action worked and the icon already shows it | Return normally | Success, no sheet |
+| The action worked and the user needs details | Call `host->showMessage(title, message)` and return | Success with a sheet |
+| The action failed and the user can fix it | Throw `decksdk::UserError(title, message)` | Failure with a sheet |
+| The plugin encountered an internal fault | Throw an ordinary exception | Failure through the usual error path |
+
+A message alone does not reject a command. Throw `UserError` when a toggle needs to roll back after a rejected tap.
+
+## Try both paths
+
+This example has two test buttons. One simulates a missing app, the other displays a receipt. Replace the test actions with your own desktop checks before shipping.
+
+```cpp
+#include <decksdk.hpp>
+
+class Feedback : public decksdk::DeckPlugin {
+    decksdk::Host* host = nullptr;
+    const std::string id = "com.example.feedback";
+public:
+    void init(decksdk::Host& helper) override { host = &helper; }
+
+    std::vector<decksdk::Button> catalog() override {
+        return {
+            {"check", "Check setup", "apps", 1, 1, "check", id, true, false},
+            {"receipt", "Show receipt", "plugins", 1, 1, "receipt", id, true, false}
+        };
+    }
+
+    void invoke(const std::string&, const std::string& action,
+                const std::string&, const std::string&) override {
+        if (action == "check") {
+            throw decksdk::UserError("Studio is not installed",
+                "Install Studio on your PC, then tap Check setup again.");
+        }
+        if (action == "receipt") {
+            host->showMessage("Setup complete", "Your PC is ready to use.");
+            return;
+        }
+        throw std::runtime_error("Unknown action");
+    }
+};
+
+int main() { Feedback plugin; decksdk::run(plugin); }
+```
+
+Use the plugin ID from your [manifest](../reference/manifest). Enable acknowledgements with `"ack": true`. The UI reply travels with the command and requires no separate capability import or polling channel.
+
+## What the phone accepts
+
+- Supply both fields as nonblank plain text. Use at most **256 UTF-8 bytes** for the title and **2,048 UTF-8 bytes** for the message. Count bytes after translation. A rejected sheet does not change the command outcome.
+- Call `showMessage` on the thread executing `invoke`. The last call wins. Calling it outside an active command throws a logic error. A listener, timer or worker cannot send an unsolicited sheet.
+- The phone shows one sheet at a time while Stream Deck is active. A second notice may be dropped while the first is visible. A user can dismiss it without running another command.
+- AirDeck owns the plugin attribution, layout and dismissal. HTML, custom views, links with actions and confirmation callbacks are unsupported. Keep secrets, paths containing private information and raw exceptions out of the message.
+
+## Verify your integration
+
+Build with an SDK that declares `Host::showMessage` and `decksdk::UserError`. Use a Helper that forwards `ui` and an Android build that renders it. Earlier versions may still report the command result without showing the sheet.
+
+1. Add both test buttons in the button library. Tap **Check setup**. Verify the plugin name, error title and recovery step.
+2. Dismiss the sheet and tap **Show receipt**. Verify a successful result and the second title.
+3. Check that an unrelated tap shows no previous message. If nothing appears, inspect the [command reply](../reference/protocol) for `ui`, the matching `ipc_id` and an enabled acknowledgement.

@@ -64,3 +64,7 @@ Existing layouts may retain old action names. When changing a catalog, preserve 
 Use `icon_key` for the default icon and `on_icon_key` for the active state. A toggle can share one icon until the user chooses another. Use `action` to turn the feature on and `action_off` to turn it off.
 
 For a mute button, pair explicit mute and unmute commands with a listener for the selected microphone. A tap changes the icon immediately. A rejection restores its previous state. A listener update changes the display without running a command. See the [listener binding example](../deck-listeners).
+
+## Use a button in a kit
+
+A [kit layout](../guides/kit-layouts) resolves a button by its exported ID. A title change preserves the selection. If a provider can lose access to a desktop app, keep a static launcher in the catalog so the user can start that app. Resolve the installation when tapped and return a [user-facing error](../guides/button-messages) if the target is missing.
