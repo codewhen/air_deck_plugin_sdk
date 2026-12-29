@@ -16,6 +16,39 @@ A plugin can name a relative resource in its manifest:
 
 This is a manifest fragment; retain identity, entrypoint, version and permissions. The packer includes the config resource and declared files. The helper offers config editing for plugins that declare it.
 
+## Guide setup on Android
+
+Declare a JSON object in the package's root-level `config.json` and set `"config": "./config.json"`. The paired phone builds a form from the existing values. Add an optional `config_ui` section to **manifest.json** to explain where to get the values. The installer opens setup before the kit layout prompt. Users can choose **Set up later**, then return through **Settings → Plugins → Manage plugins** or **Discover → Configure plugin**.
+
+```json
+{
+  "config": "./config.json",
+  "config_ui": {
+    "summary": "Connect to Studio on the same PC.",
+    "steps": [
+      "Open Studio and choose Tools → Server Settings.",
+      "Enable the server and select Show Connect Info.",
+      "Copy the port and password into the fields below."
+    ],
+    "fields": {
+      "host": {"label": "Host", "required": true, "help": "Use localhost for the paired PC."},
+      "port": {"label": "Port", "min": 1, "max": 65535},
+      "password": {"label": "Server password", "secret": true}
+    }
+  }
+}
+```
+
+Include a default value for each field in the config file. A number produces a numeric input, a boolean produces a switch and a string produces a text input. Use arrays and objects for structured JSON. Mark every credential with `secret`, even when it has an unusual key. Keep real passwords out of published defaults.
+
+```json
+{"host":"localhost","port":4455,"password":"","enabled":true,"sources":[]}
+```
+
+**Edit raw JSON** edits the same object. The Helper replaces protected values with `null`. Leave that placeholder to retain the PC's saved value. Enter a new password when changing the host or port. Save sends the settings over the paired DTLS connection. A conflicting PC edit requires a reload. The Helper validates the declared file and field types, writes the replacement atomically, and reloads plugins. Mobile editing supports files up to 32 KiB. The PC can still edit larger files.
+
+For OBS Studio, open **Tools → WebSocket Server Settings** on the PC, enable the server with authentication, then select **Show Connect Info**. Use the WebSocket password, never the streaming key. Saving a plugin configuration does not change OBS Studio's server settings.
+
 ## Defaults versus user data
 
 Ship a valid example/default configuration. Use empty credentials and safe values that make sense to a new user. Never package the config currently used on your personal machine if it contains credentials, device details or private paths.
