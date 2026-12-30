@@ -15,7 +15,11 @@ Use `hotkey` for a supported combination and test its platform-specific parsing 
  'core.pointer': ('Pointer capability','Pointer motion and clicks through the helper broker.', '''Motion uses relative deltas. Keep sensitivity within the declared range; test real cursor behavior on the target desktop. The schema defines accepted fields, while the OS adapter determines the actual effect.
 
 Clicks use the declared left/right button values and an explicit double-click boolean. Request pointer permission before making a broker call. Do not describe an unverified compiled binary as a real pointer-control test.'''),
- 'core.apps': ('Applications capability','List applications and launch a selected target.', '''Use the application catalog's returned target for launch where possible. A target is an OS-specific identifier/path understood by the helper, not a portable path you can invent once for every system.
+ 'core.apps': ('Applications capability','List applications and launch a selected target.', '''Choose an installed app from the PC catalog and pass its target unchanged. The Helper resolves it against the local application list. It never passes request arguments to a shell or a file association.
+
+A custom executable needs a full local path and **Allow once** on the connected PC each time. The Helper returns an approval notice immediately, then handles the local decision separately. A denial, disconnect, changed executable or 45-second timeout cancels the request. A Helper without a local approval UI cannot authorize a custom launch.
+
+Documents, URLs, scripts, arbitrary shortcuts and command lines are rejected. On macOS use an application bundle or a native executable, on Windows a local EXE, and on Linux a native executable. Catalog shortcuts identify the installed program only. Their arguments are never run.
 
 Catalog availability and application names can vary by computer. Validate a selected target, handle launch failure and keep a saved action meaningful when an app is moved or uninstalled.'''),
 }
